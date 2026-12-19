@@ -3,7 +3,8 @@
 손그림 엽서를 쓰고, 링크로 주고받고, 내 우체통에 모아 보는 작은 사이트예요.
 
 - **엽서 만들기 연출**: 다 쓰고 '엽서 만들기'를 누르면 종이에 글씨가 한 글자씩 써지고, 앞면 그림이 한 획씩 그려진 뒤 → 봉투에 넣어 밀봉 → 우체통에 넣으면 링크가 나와요
-- **즉석 그림 (무료)**: 글에 나온 사람·동물·물건·장소·날씨·숫자·색을 읽고 손그림 부품을 조합해 엽서 앞면 장면을 그 자리에서 그려요. 한 획씩 그려지는 모습이 보여요
+- **글을 읽고 그리는 그림 (무료)**: Google Gemini API 무료 등급으로 엽서 내용을 읽고 장면을 그려요. 키가 없거나 무료 한도를 넘으면 아래 '부품 조합 그림'으로 자동 전환돼요
+- **부품 조합 그림 (예비용)**: 글에 나온 사람·동물·물건·장소·날씨·숫자·색을 읽고 손그림 부품을 조합해 엽서 앞면 장면을 그 자리에서 그려요. 한 획씩 그려지는 모습이 보여요
   - 예) "고양이 두 마리" → 고양이 2마리 / "바다 여행" → 바닷가 + 여행가방 / "교수님, 연구실" → 칠판 있는 연구실의 교수님과 나 / "붕어빵", "귤", "떡국", "치킨", "기타" 같은 것도 그려져요
   - 외부 AI나 유료 API를 전혀 쓰지 않아요. 전부 브라우저 안에서 계산돼서 **비용이 0원**이에요
 - 빈티지 엽서 디자인: 앞면(그림 + Season's Greetings / Merry Christmas / Happy New Year 자동 선택), 뒷면(Post Card, 우표, 소인, 주소 줄)
@@ -21,6 +22,7 @@ public/                 ← 사이트 화면 (HTML/CSS/JS, 그림)
   js/illustrations.js   ← 손그림 렌더링, 크레용 필터, 우체통·소인, 기본 그림
   js/app.js             ← 화면 (엽서 쓰기 / 엽서 보기 / 내 우체통)
 netlify/functions/api.mjs       ← 엽서 저장 API (Netlify Functions + Netlify Blobs)
+netlify/edge-functions/draw.js  ← 글을 읽고 그림 그리기 (Gemini API 무료 등급)
 netlify.toml
 package.json
 ```
@@ -44,6 +46,18 @@ npx netlify-cli deploy --prod
 처음 실행하면 새 사이트를 만들지 물어봐요.
 
 > Netlify Blobs는 별도 설정 없이 바로 써져요. 저장소 이름은 `cards`, `mailboxes` 두 개예요.
+
+### 그림 AI 켜기 (Gemini 무료 등급, 비용 0원)
+1. https://aistudio.google.com 에 구글 계정으로 들어가 **Get API key → Create API key**를 눌러요.
+   - **결제(Billing)는 절대 연결하지 마세요.** 결제 계정이 없는 프로젝트는 요금이 청구되지 않고, 한도를 넘으면 요청이 거절될 뿐이에요.
+2. Netlify → 앱 → **Project configuration → Environment variables → Add a variable**
+   - Key: `GEMINI_API_KEY` / Value: 방금 복사한 키
+3. **Deploys → Trigger deploy → Deploy project**로 다시 배포해요.
+
+- 무료 한도(분당·하루 요청 수)는 모델마다 다르고 자주 바뀌어요. AI Studio의 **Usage / Rate limit** 화면에서 지금 한도를 볼 수 있어요. 하루 한도는 태평양 시간 자정(한국 시간 오후 4~5시)에 초기화돼요.
+- 엽서 한 장 = 요청 1번이에요. 한도를 넘으면 그날은 부품 조합 그림으로 그려져요.
+- 무료 등급에서는 보낸 내용이 Google 서비스 개선에 쓰일 수 있어요.
+- 모델을 바꾸려면 `GEMINI_MODEL` 변수를 추가해요 (기본 `gemini-3.5-flash-lite`).
 
 ### 드래그 앤 드롭으로 `public` 폴더만 올리면?
 그래도 동작은 해요. 다만 서버가 없으니 **‘이 기기 전용 모드’**로 바뀌어서

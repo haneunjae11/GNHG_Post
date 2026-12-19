@@ -51,7 +51,6 @@ const b64dec = (s) => {
   const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
 };
-const nim = (name = '') => esc(name) + (/님$/.test(name.trim()) ? '' : '님');
 const baseUrl = () => location.href.split('#')[0];
 const dateOf = (card) => (card.createdAt ? new Date(card.createdAt) : new Date());
 const fmtDate = (d) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
@@ -194,12 +193,33 @@ function draftToCard(d) {
   };
 }
 
+async function requestArt(d) {
+  const fallback = () => cleanArt(composeScene({ text: d.message, to: d.to, category: '', seed: d.seed || 0 }));
+  if (!S.server) return fallback();
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 35000);
+  try {
+    const r = await fetch('/api/draw', {
+      method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: d.message, to: d.to, key: S.key }),
+    });
+    if (!r.ok) throw new Error(`draw_${r.status}`);
+    const j = await r.json();
+    const art = cleanArt(j.art);
+    if (!art || art.shapes.length < 8) throw new Error('thin_art');
+    return art;
+  } catch (e) {
+    console.warn('AI 그림 대신 기본 조합 그림을 씁니다:', e.message);
+    return fallback();
+  } finally { clearTimeout(t); }
+}
+
 function viewWrite() {
   MK.token++;
   const d = S.draft;
   app.innerHTML = `
   <section class="write">
-    ${S.replyTo ? `<div class="reply-banner">✉️ <b>${nim(S.replyTo.name).replace(/님$/, '')}</b>${/님$/.test(S.replyTo.name) ? '' : '님'}께 보내는 답장이에요 · <button class="linkbtn" id="cancel-reply">답장 취소</button></div>` : ''}
+    ${S.replyTo ? `<div class="reply-banner">✉️ <b>${esc(S.replyTo.name)}</b>${/님$/.test(S.replyTo.name) ? '' : '님'}께 보내는 답장이에요 · <button class="linkbtn" id="cancel-reply">답장 취소</button></div>` : ''}
     <header class="write-head">
       <div class="eyebrow">SEASON'S GREETINGS · 2026</div>
       <h1 class="title">올해 고마웠던 사람에게<br class="br-wide"> 엽서 한 장 보내기</h1>
@@ -237,7 +257,7 @@ function viewWrite() {
   </section>`;
 
   const count = () => { $('#count').textContent = `${d.message.length} / ${MAX_MSG}`; };
-  const changed = () => { d.art = null; saveDraft(); };
+  const changed = () => { d.art = null; d.artFor = ''; saveDraft(); };
   $('#f-to').addEventListener('input', (e) => { d.to = e.target.value; changed(); });
   $('#f-msg').addEventListener('input', (e) => { d.message = e.target.value; count(); changed(); });
   $('#f-from').addEventListener('input', (e) => { d.from = e.target.value; store.set('yp_from', d.from); saveDraft(); });
@@ -269,10 +289,9 @@ async function viewMake() {
   const d = S.draft;
   if (!d.to.trim() || !d.message.trim() || !d.from.trim()) { location.hash = '#/write'; return; }
   const token = ++MK.token;
-  if (!d.art) {
-    d.art = cleanArt(composeScene({ text: d.message, to: d.to, category: '', seed: d.seed || 0 }));
-    saveDraft();
-  }
+  // 그림은 글씨를 쓰는 동안 미리 요청해 둬요 (Gemini 무료 등급 → 안 되면 부품 조합 그림)
+  const artFor = `${d.to}\n${d.message}`;
+  const artPromise = d.art && d.artFor === artFor ? Promise.resolve(d.art) : requestArt(d);
   const card = draftToCard(d);
   const blank = { ...card, message: ' ', art: { title: '', bg: 'cream', shapes: [] } };
   app.innerHTML = `<section class="scene make">
@@ -322,6 +341,11 @@ async function viewMake() {
   await typeInto($('.l-from', back), card.from, 45);
 
   // 그림 그리기
+  $('#mk-note').textContent = '글을 읽고 어떤 그림을 그릴지 생각하고 있어요';
+  const got = await artPromise;
+  if (!alive(token)) return;
+  d.art = got; d.artFor = artFor; saveDraft();
+  card.art = got;
   $('#mk-note').textContent = '글을 읽고 그림을 그리고 있어요';
   if (innerWidth < 900) front.scrollIntoView({ behavior: 'smooth', block: 'center' });
   await wait(500);
@@ -345,7 +369,7 @@ async function viewMake() {
   back.querySelector('.postmark')?.classList.add('stamped');
   await wait(900);
   if (!alive(token)) return;
-  $('#mk-note').innerHTML = `<b>${nim(card.to).replace(/님$/, '')}</b>${/님$/.test(card.to) ? '' : '님'}께 보낼 엽서가 완성됐어요`;
+  $('#mk-note').innerHTML = `<b>${esc(card.to)}</b>${/님$/.test(card.to) ? '' : '님'}께 보낼 엽서가 완성됐어요`;
   $('#mk-actions').style.visibility = 'visible';
   $('#wrap').addEventListener('click', () => wrapCard(card));
 }
@@ -418,7 +442,7 @@ function showSentModal(card, link) {
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sent-t">
     <div class="eyebrow">POSTED</div>
     <h2 id="sent-t">엽서가 우체통에 들어갔어요</h2>
-    <p>이 링크를 <b>${nim(card.to).replace(/님$/, '')}</b>${/님$/.test(card.to) ? '' : '님'}께 보내 주세요. 링크를 열면 우체통에서 편지가 나와요.</p>
+    <p>이 링크를 <b>${esc(card.to)}</b>${/님$/.test(card.to) ? '' : '님'}께 보내 주세요. 링크를 열면 우체통에서 편지가 나와요.</p>
     <div class="linkrow"><input class="input" id="sent-link" readonly value="${esc(link)}" /><button class="btn small" id="copy">링크 복사</button></div>
     <div class="acts">
       ${navigator.share ? '<button class="btn green" id="share">공유하기</button>' : ''}
@@ -445,8 +469,8 @@ function showPostcard(card, { isMine = false } = {}) {
     ? '<a class="btn" href="#/box?tab=sent">보낸 엽서 모아보기</a><a class="btn ghost" href="#/write">새 엽서 쓰기</a>'
     : '<button class="btn primary" id="reply">↩ 답장 쓰기</button><a class="btn" href="#/box">내 우체통</a><a class="btn ghost" href="#/write">나도 엽서 보내기</a>';
   const note = isMine
-    ? `내가 <b>${nim(card.to).replace(/님$/, '')}</b>${/님$/.test(card.to) ? '' : '님'}께 보낸 엽서${S.server ? (card.openedAt ? ' · 상대가 읽었어요' : ' · 아직 안 읽었어요') : ''}`
-    : `<b>${nim(card.from).replace(/님$/, '')}</b>${/님$/.test(card.from) ? '' : '님'}이 ${fmtDate(dateOf(card))}에 보낸 엽서`;
+    ? `내가 <b>${esc(card.to)}</b>${/님$/.test(card.to) ? '' : '님'}께 보낸 엽서${S.server ? (card.openedAt ? ' · 상대가 읽었어요' : ' · 아직 안 읽었어요') : ''}`
+    : `<b>${esc(card.from)}</b>${/님$/.test(card.from) ? '' : '님'}이 ${fmtDate(dateOf(card))}에 보낸 엽서`;
   app.innerHTML = `<section class="scene">
     <p class="view-note">${note}</p>
     <div class="pc-pair">${frontHTML(card, { animate: true, cls: 'reveal' })}${backHTML(card, { cls: 'reveal d2' })}</div>
@@ -465,7 +489,7 @@ function showPostcard(card, { isMine = false } = {}) {
 
 function openEnvelope(card, opts) {
   app.innerHTML = `<section class="scene">
-    <p class="scene-note"><b>${nim(card.from).replace(/님$/, '')}</b>${/님$/.test(card.from) ? '' : '님'}이 보낸 편지예요</p>
+    <p class="scene-note"><b>${esc(card.from)}</b>${/님$/.test(card.from) ? '' : '님'}이 보낸 편지예요</p>
     <div class="open-stage" id="os" role="button" tabindex="0" aria-label="봉투 열기">
       <div class="peek"></div>
       <div class="envelope-body"><div class="envelope"></div></div>
@@ -489,7 +513,7 @@ function openEnvelope(card, opts) {
 
 function showPostbox(card, opts) {
   app.innerHTML = `<section class="scene">
-    <p class="scene-note"><b>${nim(card.to).replace(/님$/, '')}</b>${/님$/.test(card.to) ? '' : '님'}, 우체통에 편지가 도착했어요</p>
+    <p class="scene-note"><b>${esc(card.to)}</b>${/님$/.test(card.to) ? '' : '님'}, 우체통에 편지가 도착했어요</p>
     <div class="postbox" id="pb">
       ${postboxSVG()}
       <div class="slot"><div class="letter" id="letter" role="button" tabindex="0" aria-label="편지 꺼내기">${envelopeHTML(card)}</div></div>

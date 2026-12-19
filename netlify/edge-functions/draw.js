@@ -69,7 +69,7 @@ async function pickModels(key) {
       .map((m) => m.name.replace(/^models\//, ''))
       .filter((n) => /^(gemini|gemma)/.test(n) && !/(image|tts|audio|live|embedding|vision|robotics|computer|native)/.test(n));
     const ver = (n) => { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-    const rank = (n) => (/flash-lite/.test(n) ? 0 : /flash/.test(n) ? 1 : /^gemma/.test(n) ? 2 : 3) + (/preview|exp/.test(n) ? 0.5 : 0);
+    const rank = (n) => (/flash-lite/.test(n) ? 1 : /flash/.test(n) ? 0 : /^gemma/.test(n) ? 2 : 3) + (/preview|exp/.test(n) ? 0.5 : 0);
     names.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a));
     cachedModels = names.slice(0, 4);
   } catch (e) { console.warn('model list failed', e); }
@@ -95,12 +95,12 @@ export default async (req) => {
   for (const m of models.slice(0, 3)) {
     try {
       const res = await ask(m, key, user);
-      if (res.art) return json({ art: res.art, model: m });
+      if (res.art && res.art.shapes.length >= 18) return json({ art: res.art, model: m }); if (res.art) { last = { art: res.art, model: m }; continue; }
       last = res;
       console.warn('draw fallback', m, res.error, res.detail || '');
     } catch (e) { last = { error: String(e) }; }
   }
-  return json({ error: 'unavailable', detail: last && last.error }, last && last.error === 429 ? 429 : 502);
+  if (last && last.art) return json({ art: last.art, model: last.model }); return json({ error: 'unavailable', detail: last && last.error }, last && last.error === 429 ? 429 : 502);
 };
 
 export const config = { path: '/api/draw' };

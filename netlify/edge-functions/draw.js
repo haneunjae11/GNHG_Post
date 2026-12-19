@@ -78,7 +78,7 @@ async function pickModels(key) {
 }
 
 export default async (req) => {
-  const key = Netlify.env.get('GEMINI_API_KEY');
+  const key = (Netlify.env.get('GEMINI_API_KEY') || '').trim();
   if (req.method === 'GET') return json({ ai: !!key });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   if (!key) return json({ error: 'no_api_key' }, 501);

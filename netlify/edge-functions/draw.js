@@ -11,7 +11,7 @@ const SYSTEM = `You illustrate vintage greeting postcards (1950s–60s printed C
 Read the whole message the sender wrote (it is in Korean) and draw ONE scene for the front of the postcard that clearly shows what THIS message is about: the specific people, pets, places, activities, food, memories and wishes it mentions (e.g. a shared trip, a lab, a family dinner, a concert, a pet's name, Korean winter things like 붕어빵, 귤, 떡국, 눈사람, 호떡). Combine them into one charming, readable composition. If the message is abstract, pick the cozy seasonal motif that best fits its mood and the relationship to the recipient. The main subject must be large, centered and recognizable.
 
 Return ONLY a JSON object:
-{"title":"<짧은 한국어 그림 제목, 2~8 단어>","bg":"<cream|navy|green|red|sky|mustard>","shapes":[ ...20 to 70 shapes, painted in order from back to front... ]}
+{"title":"<짧은 한국어 그림 제목, 2~8 단어>","bg":"<cream|navy|green|red|sky|mustard>","shapes":[ ...40 to 80 detailed shapes (never fewer than 40), painted in order from back to front... ]}
 
 Shape objects:
 {"t":"path","d":"M40 200 Q160 170 280 200","s":"ink","w":2.5}
@@ -69,7 +69,7 @@ async function pickModels(key) {
       .map((m) => m.name.replace(/^models\//, ''))
       .filter((n) => /^(gemini|gemma)/.test(n) && !/(image|tts|audio|live|embedding|vision|robotics|computer|native)/.test(n));
     const ver = (n) => { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-    const rank = (n) => (/flash-lite/.test(n) ? 1 : /flash/.test(n) ? 0 : /^gemma/.test(n) ? 2 : 3) + (/preview|exp/.test(n) ? 0.5 : 0);
+    const rank = (n) => (/flash-lite/.test(n) ? 0 : /flash/.test(n) ? 1 : /^gemma/.test(n) ? 2 : 3) + (/preview|exp/.test(n) ? 0.5 : 0);
     names.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a));
     cachedModels = names.slice(0, 4);
   } catch (e) { console.warn('model list failed', e); }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>연말 우체국 · 손그림 엽서 보내기</title>
+  <meta name="description" content="한 해 동안 고마웠던 사람들에게 손그림 엽서를 보내 보세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="엽서 한 장이 도착했어요 ✉️" />
+  <meta property="og:description" content="연말 우체국에서 보낸 손그림 엽서예요. 눌러서 열어 보세요." />
+  <meta property="og:image" content="/og.png" />
+  <meta name="theme-color" content="#7d2620" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Hi+Melody&family=IM+Fell+English+SC&family=Nanum+Pen+Script&family=Yellowtail&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#/write">
+      <span class="logo-icon" id="logo-icon"></span>
+      <span class="logo-text">연말 우체국<small>YEAR-END POST OFFICE · EST. 2026</small></span>
+    </a>
+    <nav class="nav">
+      <a href="#/write" data-nav="write">엽서 쓰기</a>
+      <a href="#/box" data-nav="box">내 우체통 <span class="badge" id="nav-badge" hidden></span></a>
+    </nav>
+  </header>
+
+  <main id="app" aria-live="polite"></main>
+
+  <footer class="foot">
+    <span>2026 → 2027 · 손으로 그린 마음을 전해요</span>
+    <span class="mode" id="mode-label"></span>
+  </footer>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal" id="modal" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

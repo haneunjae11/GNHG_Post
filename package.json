@@ -1,0 +1,14 @@
+{
+  "name": "yeonmal-post",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "연말 우체국 - 손그림 엽서 주고받기",
+  "scripts": {
+    "dev": "netlify dev",
+    "deploy": "netlify deploy --prod"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

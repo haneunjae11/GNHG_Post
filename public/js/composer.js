@@ -505,7 +505,7 @@ export function composeScene({ text = '', to = '', category = '', hint = '', see
   if (has('snowman')) animals.push({ kind: 'snowman' });
   if (!people.length && !animals.length) {
     if (has('fireworks') || has('sunrise')) animals.push({ kind: 'sheep' });
-    else animals.push({ kind: 'snowman' }, ...(rnd() > 0.5 ? [{ kind: 'rabbit' }] : []));
+    else { add({ coat: accent }); add({ style: 3 }); }
   }
 
   // 3) 물건
@@ -565,6 +565,7 @@ export function composeScene({ text = '', to = '', category = '', hint = '', see
   const skyIds = ['plane', 'fireworks', 'hearts', 'notes', 'sparkles', 'birds', 'sun'].filter((id) => has(id));
   if (setting === 'night' || setting === 'city') { const i = skyIds.indexOf('sun'); if (i >= 0) skyIds.splice(i, 1); }
   if (setting === 'sunrise') { const i = skyIds.indexOf('sun'); if (i >= 0) skyIds.splice(i, 1); }
+  if (['indoor', 'cafe', 'study'].includes(setting)) ['sun', 'plane', 'birds', 'fireworks'].forEach((id) => { const i = skyIds.indexOf(id); if (i >= 0) skyIds.splice(i, 1); });
   const skySlots = setting === 'indoor' || setting === 'cafe' || setting === 'study' ? [[40, 36], [280, 40]] : [[52, 44], [160, 30], [262, 48]];
   if (setting === 'night' || setting === 'city') skySlots.pop();
   skyIds.slice(0, skySlots.length).forEach((id, i) => { const [x, y] = skySlots[i]; shapes.push(...SKY[id](x + jit(6), y + jit(4))); });
